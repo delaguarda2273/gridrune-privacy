@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gridrune — seed duel</title>
+<meta property="og:title" content="Gridrune — beat my run">
+<meta property="og:description" content="Same seed, same map: can you beat my score? A block puzzle roguelite.">
+<meta property="og:type" content="website">
+<!-- PLAN v1.7 week 9: the page a shared seed link opens. It reads only its own query (c = seed code, s = score), never sends it
+     anywhere, and offers three things: open the game on that seed, copy the game link (to paste in the game's "Play a seed"
+     panel), or get the game from its store. -->
+<style>
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #0f1220; color: #e8eaf6; margin: 0;
+         min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+  main { max-width: 420px; padding: 32px 24px; text-align: center; }
+  h1 { font-size: 2rem; letter-spacing: .08em; color: #ffd666; margin: 0 0 8px; }
+  .code { font: 700 1.6rem ui-monospace, Consolas, monospace; background: #1b2036; border-radius: 8px; padding: 12px; margin: 20px 0 8px; }
+  .score { color: #b9bfdc; margin: 0 0 24px; }
+  a.btn, button { display: block; width: 100%; box-sizing: border-box; font: 600 1.1rem system-ui, sans-serif; padding: 16px;
+                  border-radius: 10px; border: 0; margin: 12px 0; text-decoration: none; cursor: pointer; }
+  .primary { background: #2f6fd0; color: #fff; }
+  .secondary { background: #1b2036; color: #e8eaf6; border: 2px solid #3a4266 !important; }
+  .muted { color: #8a90b0; font-size: .9rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GRIDRUNE</h1>
+  <p id="lead">A friend shared a run. Same seed, same map - can you beat their score?</p>
+  <div id="code" class="code" hidden></div>
+  <p id="score" class="score" hidden></p>
+  <a id="open" class="btn primary" hidden>Open in Gridrune</a>
+  <button id="copy" class="secondary" hidden>Copy the game link</button>
+  <p id="copied" class="muted" hidden>Copied - paste it in Gridrune: Settings, Play a seed.</p>
+  <a id="play" class="btn secondary" href="https://play.google.com/store/apps/details?id=com.delaguarda.gridrune">Get it on Google Play</a>
+  <a id="appstore" class="btn secondary" hidden>Get it on the App Store</a>
+  <p id="soon" class="muted" hidden>Coming soon to the App Store.</p>
+  <p id="bad" class="muted" hidden>This link has no seed code.</p>
+</main>
+<script>
+(function () {
+  // PLAN v1.8 week 1 (Panel 16: an iPhone was sent to Google Play): the store by platform. APP_STORE_ID stays empty until the
+  // iOS app has its App Store id ([O]); an iPhone then reads "coming soon" instead of a Play link.
+  var APP_STORE_ID = "6845123951"; // App Store Connect "Gridrune: Block Roguelite" (9 Dec 2026)
+  var ios = /iPhone|iPad|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) {
+    document.getElementById("play").hidden = true;
+    if (APP_STORE_ID) { var a = document.getElementById("appstore"); a.href = "https://apps.apple.com/app/id" + APP_STORE_ID; a.hidden = false; }
+    else document.getElementById("soon").hidden = false;
+  }
+  var tr = (navigator.language || "").toLowerCase().indexOf("tr") === 0;
+  var t = tr ? {
+    lead: "Bir arkadaşın bir koşu paylaştı. Aynı tohum, aynı harita - skorunu geçebilir misin?",
+    score: "Skoru: ", open: "Gridrune'da aç", copy: "Oyun bağlantısını kopyala",
+    copied: "Kopyalandı - Gridrune'da yapıştır: Ayarlar, Tohum oyna.", play: "Google Play'den indir", bad: "Bu bağlantıda tohum kodu yok.",
+    appstore: "App Store'dan indir", soon: "Yakında App Store'da."
+  } : { score: "Their score: " };
+  if (tr) {
+    document.documentElement.lang = "tr";
+    ["lead", "open", "copy", "copied", "play", "bad", "appstore", "soon"].forEach(function (id) { document.getElementById(id).textContent = t[id]; });
+  }
+  var q = new URLSearchParams(location.search);
+  var code = (q.get("c") || "").trim().toUpperCase();
+  var score = (q.get("s") || "").trim();
+  if (!/^[A-Z0-9-]{4,24}$/.test(code)) { document.getElementById("bad").hidden = false; return; }
+  var valid = /^[0-9]{1,7}$/.test(score) && +score > 0;
+  var game = "gridrune://seed/" + code + (valid ? "?s=" + score : "");
+  var el = document.getElementById("code"); el.textContent = code; el.hidden = false;
+  if (valid) { var s = document.getElementById("score"); s.textContent = t.score + (+score).toLocaleString(); s.hidden = false; }
+  var open = document.getElementById("open"); open.href = game; open.hidden = false;
+  var copy = document.getElementById("copy"); copy.hidden = false;
+  copy.addEventListener("click", function () {
+    var done = function () { document.getElementById("copied").hidden = false; };
+    var old = function () { var a = document.createElement("textarea"); a.value = game; document.body.appendChild(a); a.select(); var ok = document.execCommand("copy"); a.remove(); if (ok) done(); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(game).then(done, old);
+    else old();
+  });
+})();
+</script>
+</body>
+</html>
